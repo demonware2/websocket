@@ -6,6 +6,7 @@ const { handleCallCenter, handleCallCenterAdminBroadcast } = require('./app/Func
 const { handleKiosk } = require('./app/Function/kioskHandler');
 const editorHandler = require('./app/Function/editorHandler');
 const { handleSpaRealtime } = require('./app/Function/spaRealtimeHandler');
+const { handleSecureViewViewer, handleSecureViewMonitor } = require('./app/Function/secureViewHandler');
 const { removeConnection, normalizeRequestedPath } = require('./app/Helper/authMiddleware');
 const { logInfo, logWarning, logError, logDebug } = require('./app/Helper/errorHandler');
 const Redis = require('ioredis');
@@ -762,6 +763,12 @@ function setupWebSocketServer(webSocketServer) {
                 case '/realtime':
                     handleSpaRealtime(ws, user, request);
                     break;
+                case '/secure-view/viewer':
+                    handleSecureViewViewer(ws, user).catch((error) => logError('Secure view viewer error', { error: error.message }));
+                    break;
+                case '/secure-view/monitor':
+                    handleSecureViewMonitor(ws, user);
+                    break;
                 default:
                     if (cleanRequestedPath === '/kajian-presence' || cleanRequestedPath.startsWith('/kajian-presence/')) {
                         let rppId = null;
@@ -818,7 +825,6 @@ function setupWebSocketServer(webSocketServer) {
             }
         } catch (error) {
             logError('WebSocket route error', { error: error.message });
-            // Don't call handleError to prevent socket write issues
             if (ws && ws.readyState === ws.OPEN) {
                 ws.close();
             }
@@ -834,7 +840,6 @@ function setupWebSocketServer(webSocketServer) {
         wss._heartbeatInterval = setInterval(() => {
             wss.clients.forEach((client) => {
                 if (client.isAlive === false) {
-                    // Let client know why before hard terminate
                     try { client.close(1001, 'Ping timeout'); } catch (_) {}
                     try { client.terminate(); } catch (_) {}
                     return;

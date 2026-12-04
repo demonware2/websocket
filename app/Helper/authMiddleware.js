@@ -432,21 +432,20 @@ async function verifyToken(token, cleanRequestedPath, typeRequest, skipRedisChec
                 if (!userRoles) {
                     try {
                         userRoles = await getUserRolesFromDatabase(userIdentifier);
-                        if (userRoles && userRoles.length > 0) {
-                            userRoles = userRoles.map((role) => parseInt(role, 10)).filter((value) => Number.isInteger(value));
+                        userRoles = Array.isArray(userRoles) ? userRoles.map((role) => parseInt(role, 10)).filter((value) => Number.isInteger(value)) : [];
+                        if (userRoles.length > 0) {
                             setUserRolesToCache(userIdentifier, userRoles);
                         } else {
-                            userRoles = [1];
-                            logDebug('Using default role', { userId: userIdentifier });
+                            logDebug('No roles found, denying role-checked route', { userId: userIdentifier });
                         }
                     } catch (dbError) {
-                        logWarning('Database not available, using default role');
-                        userRoles = [1];
+                        logWarning('Database not available, denying role-checked route', { userId: userIdentifier, message: dbError.message });
+                        userRoles = [];
                     }
                 }
             }
 
-            if (!userRoles.some((role) => requiredRoles.includes(parseInt(role, 10)))) {
+            if (!Array.isArray(userRoles) || !userRoles.some((role) => requiredRoles.includes(parseInt(role, 10)))) {
                 throw new AuthenticationError('Insufficient permissions', `Insufficient permissions for user ${userIdentifier} on path ${cleanRequestedPath}`);
             }
         } else {

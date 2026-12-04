@@ -15,10 +15,12 @@ module.exports = {
         '/penetapan-presence': [7],
         '/penetapan-presence/{rppId}': [7],
         '/editor': [1, 2, 3, 4],
+        '/secure-view/monitor': [1],
     },
     publicRoutes: [
         '/call-center/chat',
         '/kiosk',
-        '/realtime'
+        '/realtime',
+        '/secure-view/viewer'
     ],
 };
