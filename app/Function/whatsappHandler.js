@@ -1,9 +1,10 @@
 const Redis = require('ioredis');
 const mysql = require('mysql2/promise');
 const WebSocket = require('ws');
+const axios = require('axios');
 
 const { enqueueMessage } = require('../Helper/whatsappUtils');
-const { handleError, logInfo, logError } = require('../Helper/errorHandler');
+const { handleError, logInfo, logError, AuthenticationError } = require('../Helper/errorHandler');
 
 const dbConfig = {
     host: process.env.DB_HOST,

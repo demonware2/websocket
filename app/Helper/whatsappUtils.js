@@ -31,33 +31,29 @@ class TokenBucket {
 
 const rateLimiter = new TokenBucket(100, 10); // 10 requests per second
 
-async function sendResponseToWhatsApp(chatId, message, whatsappPort, chatType) {
-    try {
-        let whatsapp_host = `http://localhost:${whatsappPort}`;
+const QUEUE_URL = process.env.QUEUE_SERVICE_URL || 'http://localhost:3213';
 
-        if (chatType === 'private') {
-            await axios.post(`${whatsapp_host}/send-message`, {
-                number: chatId,
-                message: message
-            });
-            return true;
-        } else {
-            await axios.post(`${whatsapp_host}/send-group-message`, {
-                groupId: chatId,
-                message: message
-            });
-            return true;
-        }
-    } catch (error) {
-        throw error;
-    }
+async function sendResponseToWhatsApp(chatId, message, whatsappPort, chatType) {
+    const target = chatType === 'private'
+        ? { number: String(chatId).split('@')[0], waId: chatId }
+        : { groupId: chatId };
+
+    await axios.post(`${QUEUE_URL}/api/jobs`, {
+        type: 'whatsapp',
+        payload: {
+            ...target,
+            message,
+            baseUrl: `http://localhost:${whatsappPort}`,
+            createdAt: Math.floor(Date.now() / 1000),
+        },
+    }, { timeout: 10000 });
+
+    return true;
 }
 
 function enqueueMessage(chatId, message, whatsappPort, chatType, messageDelay, messageType, secret_whatsapp) {
     if (messageQueue.length >= MAX_QUEUE_LENGTH) {
-        // Drop oldest to keep memory bounded
         messageQueue.shift();
-        // Best-effort log; avoid throwing if logger unavailable
         try { logError('WhatsApp message queue at capacity; dropping oldest'); } catch (_) {}
     }
     messageQueue.push({ chatId, message, whatsappPort, chatType, messageDelay, messageType, secret_whatsapp });
